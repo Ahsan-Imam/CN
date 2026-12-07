@@ -1,0 +1,66 @@
+COMPUTER NETWORKS - ASSIGNMENT 1
+Linux networking commands
+
+INTERFACE / IP
+ifconfig
+ip a
+ip a show lo
+ip route
+
+CONNECTIVITY / ROUTE
+ping -c 4 google.com
+ping -c 4 127.0.0.1
+traceroute google.com
+traceroute -n google.com
+tracepath google.com
+
+SOCKETS / PORTS
+netstat -tuln
+ss -tuln
+ss -ta
+ss -ua
+
+DNS
+dig google.com
+dig google.com MX
+nslookup google.com
+host google.com
+
+ROUTING / NEIGHBORS / HOST
+route -n
+ip route
+arp -n
+ip neigh
+hostname
+
+TRAFFIC CAPTURE (replace interface as needed)
+ip link
+sudo tcpdump -i any
+sudo tcpdump -i any -c 20
+sudo tcpdump -i any port 80
+sudo tcpdump -i any icmp
+sudo tcpdump -i any -w capture.pcap
+sudo tcpdump -r capture.pcap
+
+OTHER COMMANDS
+iwconfig
+curl -O https://example.com/file
+wget https://example.com/file
+mtr google.com
+whois example.com
+iftop
+
+Optional packages on Ubuntu:
+sudo apt update
+sudo apt install net-tools traceroute dnsutils tcpdump mtr-tiny whois
+
+PURPOSES
+ifconfig/ip a: show interfaces and IP addresses
+ping: test reachability using ICMP
+traceroute/tracepath: show route to destination
+netstat/ss: show sockets, connections and listening ports
+dig/nslookup/host: DNS queries
+route/ip route: routing table
+arp/ip neigh: neighbor mappings
+curl/wget: download/transfer data
+tcpdump: capture packets

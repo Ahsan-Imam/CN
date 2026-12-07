@@ -1,0 +1,45 @@
+COMPUTER NETWORKS - ASSIGNMENT 4
+Go-Back-N and Selective Repeat sliding-window simulation
+
+FILE: sliding_window.c
+----------------------
+#include <stdio.h>
+
+int main(void)
+{
+    int n, w, lost;
+    printf("Number of frames: ");
+    if (scanf("%d", &n) != 1 || n < 1) return 1;
+    printf("Window size: ");
+    if (scanf("%d", &w) != 1 || w < 1 || w > n) return 1;
+    printf("Frame to simulate as lost (1-%d, or 0 for none): ", n);
+    if (scanf("%d", &lost) != 1 || lost < 0 || lost > n) return 1;
+
+    printf("\\n--- GO-BACK-N ---\\n");
+    for (int start = 1; start <= n; start += w) {
+        int end = start + w - 1;
+        if (end > n) end = n;
+        printf("Sender sends frames %d to %d\\n", start, end);
+        if (lost >= start && lost <= end) {
+            printf("Frame %d is lost; later out-of-order frames are discarded\\n", lost);
+            printf("Retransmit frames %d to %d\\n", lost, end);
+        } else printf("ACK received for frames %d to %d\\n", start, end);
+    }
+
+    printf("\\n--- SELECTIVE REPEAT ---\\n");
+    for (int start = 1; start <= n; start += w) {
+        int end = start + w - 1;
+        if (end > n) end = n;
+        printf("Sender sends frames %d to %d\\n", start, end);
+        if (lost >= start && lost <= end) {
+            printf("Frame %d is lost; other frames can be accepted and ACKed\\n", lost);
+            printf("Retransmit only frame %d\\n", lost);
+        } else printf("ACK received for frames %d to %d\\n", start, end);
+    }
+    return 0;
+}
+
+Compile: gcc sliding_window.c -o sliding_window
+Go-Back-N: retransmits the missing frame and later frames in its window.
+Selective Repeat: retransmits only missing/unacknowledged frames.
+This is a conceptual simulation, not a complete protocol implementation.

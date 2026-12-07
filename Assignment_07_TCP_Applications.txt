@@ -1,0 +1,136 @@
+COMPUTER NETWORKS - ASSIGNMENT 7
+TCP socket applications: Hello, file transfer, arithmetic calculator, trigonometry
+
+A) TCP HELLO
+Use Assignment 2's server.c and client.c. It is the same TCP Hello experiment.
+
+B) TCP ARITHMETIC CALCULATOR
+FILE: calc_server.c
+-------------------
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+int main(void)
+{
+    int s, c;
+    struct sockaddr_in a;
+    char buf[256];
+
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+    int yes = 1;
+    setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = INADDR_ANY;
+    a.sin_port = htons(9002);
+
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0 || listen(s, 3) < 0) {
+        perror("bind/listen"); close(s); return 1;
+    }
+    printf("Calculator server on port 9002\\n");
+    c = accept(s, NULL, NULL);
+    if (c < 0) { perror("accept"); close(s); return 1; }
+
+    int n = recv(c, buf, sizeof(buf)-1, 0);
+    if (n > 0) {
+        buf[n] = '\\0';
+        char op;
+        double x, y;
+        char out[256];
+
+        if (sscanf(buf, " %c %lf %lf", &op, &x, &y) != 3)
+            snprintf(out, sizeof(out), "Invalid input. Example: + 12 3\\n");
+        else if (op == '+') snprintf(out, sizeof(out), "%.6g\\n", x+y);
+        else if (op == '-') snprintf(out, sizeof(out), "%.6g\\n", x-y);
+        else if (op == '*') snprintf(out, sizeof(out), "%.6g\\n", x*y);
+        else if (op == '/') {
+            if (y == 0) snprintf(out, sizeof(out), "Division by zero\\n");
+            else snprintf(out, sizeof(out), "%.6g\\n", x/y);
+        } else snprintf(out, sizeof(out), "Unknown operator\\n");
+        send(c, out, strlen(out), 0);
+    }
+    close(c); close(s);
+    return 0;
+}
+
+FILE: calc_client.c
+-------------------
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+int main(void)
+{
+    int s;
+    struct sockaddr_in a;
+    char input[256], result[256] = {0};
+
+    printf("Enter operation (example: + 12 3): ");
+    if (!fgets(input, sizeof(input), stdin)) return 1;
+
+    s = socket(AF_INET, SOCK_STREAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(9002);
+    inet_pton(AF_INET, "127.0.0.1", &a.sin_addr);
+
+    if (connect(s, (struct sockaddr *)&a, sizeof(a)) < 0) {
+        perror("connect"); close(s); return 1;
+    }
+    send(s, input, strlen(input), 0);
+    int n = recv(s, result, sizeof(result)-1, 0);
+    if (n > 0) { result[n] = '\\0'; printf("Result: %s", result); }
+    close(s);
+    return 0;
+}
+
+Compile:
+gcc calc_server.c -o calc_server
+gcc calc_client.c -o calc_client
+Run server first in Terminal 1, client in Terminal 2.
+Example client input: + 12 3
+
+C) TRIGONOMETRY CALCULATOR (standalone C)
+FILE: trig_calculator.c
+-----------------------
+#include <stdio.h>
+#include <math.h>
+
+int main(void)
+{
+    int choice;
+    double degrees, radians;
+    printf("1. sin  2. cos  3. tan\\nChoice: ");
+    if (scanf("%d", &choice) != 1) return 1;
+    printf("Angle in degrees: ");
+    if (scanf("%lf", &degrees) != 1) return 1;
+    radians = degrees * 3.14159265358979323846 / 180.0;
+
+    switch (choice) {
+        case 1: printf("sin = %.6f\\n", sin(radians)); break;
+        case 2: printf("cos = %.6f\\n", cos(radians)); break;
+        case 3:
+            if (fabs(cos(radians)) < 1e-12)
+                printf("tan is undefined at this angle\\n");
+            else printf("tan = %.6f\\n", tan(radians));
+            break;
+        default: printf("Invalid choice\\n"); return 1;
+    }
+    return 0;
+}
+Compile: gcc trig_calculator.c -o trig -lm
+
+D) FILE TRANSFER
+The lab requires TCP file transfer. The general structure is:
+Server: socket -> bind -> listen -> accept -> recv file bytes -> write file -> close
+Client: socket -> connect -> open file -> read chunks -> send chunks -> close
+For production-grade transfer, send a filename/size header and handle partial
+send/recv calls. Test only with non-sensitive files on your own machine.

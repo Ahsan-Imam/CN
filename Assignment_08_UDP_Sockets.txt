@@ -1,0 +1,91 @@
+COMPUTER NETWORKS - ASSIGNMENT 8
+UDP socket programming in Linux
+
+FILE: udp_server.c
+------------------
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+
+int main(void)
+{
+    int s;
+    struct sockaddr_in addr, peer;
+    socklen_t peerlen = sizeof(peer);
+    char buf[1024];
+
+    s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = INADDR_ANY;
+    addr.sin_port = htons(7654);
+
+    if (bind(s, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        perror("bind"); close(s); return 1;
+    }
+    printf("UDP server waiting on port 7654...\\n");
+    int n = recvfrom(s, buf, sizeof(buf)-1, 0,
+                     (struct sockaddr *)&peer, &peerlen);
+    if (n >= 0) {
+        buf[n] = '\\0';
+        printf("Received: %s\\n", buf);
+        const char reply[] = "Hello from UDP server";
+        sendto(s, reply, strlen(reply), 0,
+               (struct sockaddr *)&peer, peerlen);
+    }
+    close(s);
+    return 0;
+}
+
+FILE: udp_client.c
+------------------
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <sys/time.h>
+
+int main(void)
+{
+    int s;
+    struct sockaddr_in server;
+    char buf[1024] = {0};
+    const char msg[] = "Hello World!";
+
+    s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) { perror("socket"); return 1; }
+
+    memset(&server, 0, sizeof(server));
+    server.sin_family = AF_INET;
+    server.sin_port = htons(7654);
+    inet_pton(AF_INET, "127.0.0.1", &server.sin_addr);
+
+    struct timeval tv = {2, 0};
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    sendto(s, msg, strlen(msg), 0,
+           (struct sockaddr *)&server, sizeof(server));
+
+    socklen_t len = sizeof(server);
+    int n = recvfrom(s, buf, sizeof(buf)-1, 0,
+                     (struct sockaddr *)&server, &len);
+    if (n > 0) { buf[n] = '\\0'; printf("Reply: %s\\n", buf); }
+    else printf("No reply received (timeout)\\n");
+
+    close(s);
+    return 0;
+}
+
+Compile:
+gcc udp_server.c -o udp_server
+gcc udp_client.c -o udp_client
+Terminal 1: ./udp_server
+Terminal 2: ./udp_client
+
+UDP uses SOCK_DGRAM and is connectionless. Server binds, then uses recvfrom()
+and sendto(). UDP does not guarantee delivery or order.

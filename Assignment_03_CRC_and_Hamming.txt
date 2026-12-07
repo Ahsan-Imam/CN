@@ -1,0 +1,97 @@
+COMPUTER NETWORKS - ASSIGNMENT 3
+Error detection/correction: CRC and Hamming code
+
+PART A: CRC (crc.c)
+-------------------
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    char data[256], gen[64], temp[320], codeword[320];
+    int d, g;
+
+    printf("Enter data bits: ");
+    if (scanf("%255s", data) != 1) return 1;
+    printf("Enter generator bits: ");
+    if (scanf("%63s", gen) != 1) return 1;
+
+    d = (int)strlen(data);
+    g = (int)strlen(gen);
+    if (d == 0 || g < 2 || d + g >= (int)sizeof(temp)) {
+        printf("Invalid input length\n"); return 1;
+    }
+
+    for (int i = 0; i < d; i++)
+        if (data[i] != '0' && data[i] != '1') {
+            printf("Data must be binary\n"); return 1;
+        }
+    for (int i = 0; i < g; i++)
+        if (gen[i] != '0' && gen[i] != '1') {
+            printf("Generator must be binary\n"); return 1;
+        }
+
+    strcpy(temp, data);
+    for (int i = 0; i < g - 1; i++) temp[d + i] = '0';
+    temp[d + g - 1] = '\0';
+
+    for (int i = 0; i < d; i++) {
+        if (temp[i] == '1') {
+            for (int j = 0; j < g; j++)
+                temp[i+j] = (temp[i+j] == gen[j]) ? '0' : '1';
+        }
+    }
+
+    strcpy(codeword, data);
+    strncat(codeword, temp + d, g - 1);
+    printf("CRC remainder: %s\n", temp + d);
+    printf("Transmitted codeword: %s\n", codeword);
+    return 0;
+}
+
+Compile: gcc crc.c -o crc
+CRC idea: append generator_length - 1 zeros, perform modulo-2 XOR division,
+then append the remainder to the original data.
+
+PART B: HAMMING CODE (hamming.c)
+--------------------------------
+#include <stdio.h>
+#include <string.h>
+
+int main(void)
+{
+    char data[128];
+    int code[256] = {0}, n, r = 0, total;
+
+    printf("Enter data bits (e.g. 1011): ");
+    if (scanf("%127s", data) != 1) return 1;
+    n = (int)strlen(data);
+    for (int i = 0; i < n; i++)
+        if (data[i] != '0' && data[i] != '1') {
+            printf("Binary digits only\n"); return 1;
+        }
+
+    while ((1 << r) < n + r + 1) r++;
+    total = n + r;
+    int j = 0;
+    for (int pos = 1; pos <= total; pos++)
+        if ((pos & (pos - 1)) != 0) code[pos] = data[j++] - '0';
+
+    for (int p = 1; p <= total; p <<= 1) {
+        int parity = 0;
+        for (int pos = 1; pos <= total; pos++)
+            if (pos & p) parity ^= code[pos];
+        code[p] = parity;
+    }
+
+    printf("Hamming code: ");
+    for (int pos = total; pos >= 1; pos--) printf("%d", code[pos]);
+    printf("\n");
+    return 0;
+}
+
+Compile: gcc hamming.c -o hamming
+Parity positions: 1, 2, 4, 8, ... . This is an even-parity Hamming encoder.
+
+Wireshark note: capture traffic on the appropriate interface; for localhost,
+select loopback (often lo) and use a filter such as tcp.port == 9000.

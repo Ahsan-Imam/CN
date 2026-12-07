@@ -1,0 +1,50 @@
+COMPUTER NETWORKS - ASSIGNMENT 10
+Study protocols and packet analyzer using Wireshark
+
+START WIRESHARK
+wireshark
+
+List network interfaces:
+ip link
+ip a
+
+Capture packets with tcpdump:
+sudo tcpdump -i any -w lab_capture.pcap
+Stop capture with Ctrl+C, then open lab_capture.pcap in Wireshark.
+
+USEFUL DISPLAY FILTERS
+arp
+icmp
+dns
+tcp
+udp
+ip
+tcp.port == 9000
+udp.port == 7654
+ip.addr == 127.0.0.1
+tcp.flags.syn == 1
+tcp.analysis.retransmission
+
+OBSERVE TCP HELLO
+1. Start Wireshark and select loopback (often lo) for localhost traffic.
+2. Apply filter: tcp.port == 9000
+3. Start the TCP server, then the TCP client from Assignment 2.
+4. Inspect the TCP handshake: SYN, SYN-ACK, ACK.
+5. Inspect data packets carrying Hello and the server's reply.
+6. Inspect connection teardown.
+
+OBSERVE UDP
+1. Capture on loopback.
+2. Apply filter: udp.port == 7654
+3. Run UDP server and client from Assignment 8.
+4. Inspect source/destination ports and payload.
+
+FIELDS TO IDENTIFY
+Ethernet: source MAC, destination MAC, EtherType
+IPv4: version, header length, total length, TTL, protocol, source/destination IP
+TCP: source/destination port, sequence, acknowledgement, flags, window
+UDP: source/destination port, length, checksum
+
+Notes:
+Wireshark is a packet analyzer. Display filters filter captured packets; they
+do not control what gets captured. For localhost traffic, capture on loopback.

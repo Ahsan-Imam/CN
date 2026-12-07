@@ -1,0 +1,44 @@
+COMPUTER NETWORKS - ASSIGNMENT 5
+Find class and type of IPv4 address
+
+FILE: ip_class.c
+----------------
+#include <stdio.h>
+#include <arpa/inet.h>
+
+int main(void)
+{
+    char ipstr[64];
+    struct in_addr addr;
+    unsigned int a, b, c, d;
+
+    printf("Enter IPv4 address: ");
+    if (scanf("%63s", ipstr) != 1) return 1;
+    if (inet_pton(AF_INET, ipstr, &addr) != 1 ||
+        sscanf(ipstr, "%u.%u.%u.%u", &a, &b, &c, &d) != 4) {
+        printf("Invalid IPv4 address\n");
+        return 1;
+    }
+
+    if (a >= 1 && a <= 126)
+        printf("Class A; default mask 255.0.0.0 (/8)\\n");
+    else if (a == 127)
+        printf("Loopback range (historically Class A)\\n");
+    else if (a >= 128 && a <= 191)
+        printf("Class B; default mask 255.255.0.0 (/16)\\n");
+    else if (a >= 192 && a <= 223)
+        printf("Class C; default mask 255.255.255.0 (/24)\\n");
+    else if (a >= 224 && a <= 239)
+        printf("Class D: multicast\\n");
+    else if (a >= 240 && a <= 255)
+        printf("Class E / reserved\\n");
+    else
+        printf("Special/unspecified range\\n");
+
+    printf("Address: %s\\n", ipstr);
+    return 0;
+}
+
+Compile: gcc ip_class.c -o ip_class
+Class A: 1-126; B: 128-191; C: 192-223; D: 224-239; E: 240-255.
+127.x.x.x is loopback. Modern networks mainly use CIDR.
